@@ -91,21 +91,40 @@
     /* Barra de herramientas superior */
     .toolbar {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      gap: 12px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      padding-bottom: 14px;
+      padding-bottom: 16px;
     }
 
-    .toolbar-left {
+    .toolbar-row {
       display: flex;
+      flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
     }
 
-    .toolbar-right {
+    .toolbar .btn {
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    #player-song-select {
+      flex: 1 1 100%;
+      min-width: 0;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar-size {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
+      margin-left: auto;
+      font-size: 0.85rem;
+      color: #94a3b8;
     }
 
     /* Panel de Carga Colapsable */
@@ -128,7 +147,7 @@
       padding-bottom: 0;
       opacity: 0;
       border: none;
-      margin: 0;
+      margin: 0 0 -24px; /* anula el hueco del panel oculto */
       pointer-events: none;
     }
 
@@ -207,6 +226,12 @@
       margin-top: 14px;
       font-weight: normal;
       letter-spacing: 0.02em;
+    }
+
+    /* El salto antes de cada bloque ya lo da su margen */
+    .slide-card > br:has(+ small),
+    .slide-card > br:has(+ span) {
+      display: none;
     }
 
     /* Formateo enriquecido de texto */
@@ -677,6 +702,16 @@
       box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25) !important;
     }
 
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      header h1 { font-size: 1.5rem; }
+      .container { padding: 16px; border-radius: 18px; }
+      .toolbar-row .btn { flex: 1 1 auto; }
+      .toolbar-size { margin-left: 0; }
+      .slide-card { padding: 24px 14px; font-size: calc(1.35rem * var(--font-scale)); }
+      .controls-nav .btn { flex: 1; padding: 14px 8px; }
+    }
+
     /* Estilos para Pantalla Completa de las Diapositivas */
     .slide-wrapper:fullscreen {
       display: flex;
@@ -729,7 +764,7 @@
   
   <!-- Barra de Herramientas Superior -->
   <div class="toolbar">
-    <div class="toolbar-left">
+    <div class="toolbar-row">
       <button class="btn btn-toggle" id="btn-toggle-config" onclick="toggleConfigPanel()">⚙️ Configuración</button>
       <select id="player-song-select" class="btn btn-toggle" style="background: rgba(15, 23, 42, 0.9); border-color: rgba(56, 189, 248, 0.4); color: #38bdf8; font-weight: 700; cursor: pointer; padding: 6px 12px; outline: none;" onchange="if(this.value) loadPlayerSong(this.value)">
         <option value="">🎵 Cambiar Diapositivas...</option>
@@ -742,16 +777,18 @@
       <a href="voz-en-off.html" class="btn" style="text-decoration: none; color: #fca5a5; border-color: rgba(239,68,68,0.35);">🎙️ Voz en Off</a>
       <a href="crear-lrc.html" id="btn-nav-crear-lrc" class="btn" style="text-decoration: none; color: #38bdf8; border-color: rgba(56,189,248,0.3);">✨ Crear LRC</a>
       <a href="adaptador-musical.html" id="btn-nav-adaptador" class="btn" style="text-decoration: none; color: #c084fc; border-color: rgba(192,132,252,0.35);">🎼 Adaptador Musical</a>
+    </div>
+
+    <div class="toolbar-row">
       <button class="btn btn-toggle btn-webcam" id="btn-toggle-webcam" onclick="toggleWebcam()">📷 Activar Cámara</button>
       <button class="btn btn-toggle" id="btn-toggle-fullscreen" onclick="toggleFullscreen()">📺 Pantalla Completa</button>
       <button class="btn btn-toggle btn-record" id="btn-record-screen" onclick="toggleScreenRecording()">🔴 Grabar Pantalla</button>
       <span class="recording-timer" id="recording-timer">● REC 00:00</span>
-    </div>
-    
-    <div class="toolbar-right">
-      <span style="font-size: 0.85rem; color: #94a3b8; margin-right: 4px;">Letra:</span>
-      <button class="btn btn-size" onclick="adjustFontSize(-0.1)">A-</button>
-      <button class="btn btn-size" onclick="adjustFontSize(0.1)">A+</button>
+      <div class="toolbar-size">
+        <span>Letra:</span>
+        <button class="btn btn-size" onclick="adjustFontSize(-0.1)">A-</button>
+        <button class="btn btn-size" onclick="adjustFontSize(0.1)">A+</button>
+      </div>
     </div>
   </div>
 
