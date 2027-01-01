@@ -1312,6 +1312,7 @@
       </a>
       <select id="header-song-select" class="btn-nav" style="background: rgba(15, 23, 42, 0.85); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); font-weight: 700; cursor: pointer; outline: none;" onchange="if(this.value) loadProjectSong(this.value)">
         <option value="">🎵 Cargar Canción del Proyecto...</option>
+        <option value="Akon_Lonely">🌧️ Akon — Lonely</option>
         <option value="Ravyn_Lenae_Love_Me_Not">🌸 Ravyn Lenae — Love Me Not</option>
         <option value="KatyPerry_TheOneThatGotAway">🎸 Katy Perry — The One That Got Away</option>
         <option value="ArianaGrande_HateThatIMadeYouLoveMe">✨ Ariana Grande — Hate That I Made You</option>
@@ -1435,6 +1436,7 @@
               <span>🎵</span> Cargar Canción del Proyecto:
             </div>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="btn-micro" onclick="loadProjectSong('Akon_Lonely')" style="color: #c7d2fe; border-color: rgba(129, 140, 248, 0.45); background: rgba(129, 140, 248, 0.08);">🌧️ Akon</button>
               <button type="button" class="btn-micro" onclick="loadProjectSong('Ravyn_Lenae_Love_Me_Not')" style="color: #e9d5ff; border-color: rgba(192, 132, 252, 0.45); background: rgba(192, 132, 252, 0.08);">🌸 Ravyn Lenae</button>
               <button type="button" class="btn-micro" onclick="loadProjectSong('KatyPerry_TheOneThatGotAway')" style="color: #fef08a; border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08);">🎸 Katy Perry</button>
               <button type="button" class="btn-micro" onclick="loadProjectSong('ArianaGrande_HateThatIMadeYouLoveMe')" style="color: #e9d5ff; border-color: rgba(168, 85, 247, 0.45); background: rgba(168, 85, 247, 0.08);">✨ Ariana Grande</button>
@@ -1770,6 +1772,17 @@ Sincroniza las líneas para generar el contenido aquí...</div>
 
   // Catálogo de canciones del proyecto para sincronización automática
   const SONG_CATALOG = {
+    'Akon_Lonely': {
+      id: 'Akon_Lonely',
+      title: 'Lonely',
+      artist: 'Akon',
+      audioCandidates: [
+        'Canciones/Akon_Lonely/VOZ Akon - Lonely.mp3',
+        'Canciones/Akon_Lonely/Akon - Lonely (Audio of Official Music Video).mp3',
+        'Canciones/Akon_Lonely/PISTA Akon - Lonely.mp3'
+      ],
+      lrcPath: 'Canciones/Akon_Lonely/letra.lrc'
+    },
     'Ravyn_Lenae_Love_Me_Not': {
       id: 'Ravyn_Lenae_Love_Me_Not',
       title: 'Love Me Not',
@@ -1816,6 +1829,7 @@ Sincroniza las líneas para generar el contenido aquí...</div>
   SONG_CATALOG['katy'] = SONG_CATALOG['KatyPerry_TheOneThatGotAway'];
   SONG_CATALOG['ariana'] = SONG_CATALOG['ArianaGrande_HateThatIMadeYouLoveMe'];
   SONG_CATALOG['shawn'] = SONG_CATALOG['Shawn_Mendes_Stitches'];
+  SONG_CATALOG['akon'] = SONG_CATALOG['Akon_Lonely'];
 
   // Undo History Stack for foolproof mistakes correction!
   let historyStack = [];
@@ -2278,6 +2292,12 @@ Gotta get you out of my head, get you out of my head`;
         if (data.pcm) {
           pcm = data.pcm;
           recognizer = await load(progress => self.postMessage({ progress }));
+          // transformers.js 3.8.1 cuenta cuadros de 10 ms, pero la atención va cada 20 ms:
+          // sin dividir entre 2 analiza también el relleno y los tiempos se van al final
+          const extract = recognizer.model._extract_token_timestamps;
+          recognizer.model._extract_token_timestamps = function (out, heads, frames, ...rest) {
+            return extract.call(this, out, heads, frames && Math.floor(frames / 2), ...rest);
+          };
           self.postMessage({ id: data.id });
           return;
         }

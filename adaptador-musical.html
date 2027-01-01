@@ -1345,11 +1345,13 @@
         <span class="demo-tag">Canción:</span>
         <select id="song-select-dropdown" class="song-select-dropdown" onchange="if(this.value) loadSongById(this.value)">
           <option value="">-- Elige una canción del catálogo --</option>
+          <option value="Akon_Lonely">🌧️ Akon — Lonely</option>
           <option value="Ravyn_Lenae_Love_Me_Not">🌸 Ravyn Lenae — Love Me Not</option>
           <option value="KatyPerry_TheOneThatGotAway">🎸 Katy Perry — The One That Got Away</option>
           <option value="ArianaGrande_HateThatIMadeYouLoveMe">✨ Ariana Grande — Hate That I Made You</option>
           <option value="Shawn_Mendes_Stitches">🪡 Shawn Mendes — Stitches</option>
         </select>
+        <button class="btn-pill-demo" onclick="loadSongById('Akon_Lonely')">Akon</button>
         <button class="btn-pill-demo" onclick="loadSongById('Ravyn_Lenae_Love_Me_Not')" style="border-color: rgba(192, 132, 252, 0.4); color: #e9d5ff;">Ravyn Lenae</button>
         <button class="btn-pill-demo" onclick="loadSongById('KatyPerry_TheOneThatGotAway')">Katy Perry</button>
         <button class="btn-pill-demo" onclick="loadSongById('ArianaGrande_HateThatIMadeYouLoveMe')">Ariana Grande</button>
@@ -1546,6 +1548,18 @@
 
     // === REPERTORIO Y CATÁLOGO DE CANCIONES ===
     const SONG_CATALOG = {
+      'Akon_Lonely': {
+        id: 'Akon_Lonely',
+        title: 'Akon — Lonely',
+        artist: 'Akon',
+        audioCandidates: [
+          'Canciones/Akon_Lonely/VOZ Akon - Lonely.mp3',
+          'Canciones/Akon_Lonely/Akon - Lonely (Audio of Official Music Video).mp3',
+          'Canciones/Akon_Lonely/PISTA Akon - Lonely.mp3'
+        ],
+        lrcPath: 'Canciones/Akon_Lonely/letra.lrc',
+        diapositivaPath: 'Canciones/Akon_Lonely/diapositiva.lrc'
+      },
       'Ravyn_Lenae_Love_Me_Not': {
         id: 'Ravyn_Lenae_Love_Me_Not',
         title: 'Ravyn Lenae — Love Me Not',
@@ -1597,6 +1611,7 @@
     SONG_CATALOG['katy'] = SONG_CATALOG['KatyPerry_TheOneThatGotAway'];
     SONG_CATALOG['ariana'] = SONG_CATALOG['ArianaGrande_HateThatIMadeYouLoveMe'];
     SONG_CATALOG['shawn'] = SONG_CATALOG['Shawn_Mendes_Stitches'];
+    SONG_CATALOG['akon'] = SONG_CATALOG['Akon_Lonely'];
 
     const DEMO_SONGS = SONG_CATALOG;
 
@@ -1927,6 +1942,13 @@
           </p>
           
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 26px; text-align: left;">
+            <div onclick="loadSongById('Akon_Lonely')" style="background: rgba(129, 140, 248, 0.1); border: 1px solid rgba(129, 140, 248, 0.4); border-radius: 12px; padding: 18px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='#818cf8'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='rgba(129, 140, 248, 0.4)'; this.style.transform='none';">
+              <div style="font-size: 1.25rem; margin-bottom: 4px;">🌧️</div>
+              <div style="font-weight: 800; color: #c7d2fe; font-size: 1rem;">Lonely</div>
+              <div style="font-size: 0.78rem; color: #818cf8; font-weight: 600; margin-bottom: 4px;">Akon</div>
+              <div style="font-size: 0.72rem; color: #94a3b8;">85 frases · 3 pistas de audio (Voz/Música) · Guía literal incluida</div>
+            </div>
+
             <div onclick="loadSongById('Ravyn_Lenae_Love_Me_Not')" style="background: rgba(192, 132, 252, 0.08); border: 1px solid rgba(192, 132, 252, 0.35); border-radius: 12px; padding: 18px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='#c084fc'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='rgba(192, 132, 252, 0.35)'; this.style.transform='none';">
               <div style="font-size: 1.3rem; margin-bottom: 6px;">🌸</div>
               <div style="font-weight: 800; color: #e9d5ff; font-size: 1rem;">Love Me Not</div>

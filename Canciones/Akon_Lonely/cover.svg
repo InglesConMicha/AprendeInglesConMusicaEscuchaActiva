@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="100%" height="100%">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#050b1f"/><stop offset=".6" stop-color="#12305f"/><stop offset="1" stop-color="#1d4e89"/>
+    </linearGradient>
+    <radialGradient id="lamp"><stop offset="0" stop-color="#fef3c7" stop-opacity=".95"/><stop offset=".35" stop-color="#fbbf24" stop-opacity=".35"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a" stop-opacity=".45"/><stop offset="1" stop-color="#fde68a" stop-opacity=".04"/></linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#sky)"/>
+  <g fill="#0a1938">
+    <path d="M0 640V330h90v-60h80v130h70V230h95v170h60V300h85v110h75V250h95v130h70V320h80v320z"/>
+  </g>
+  <g fill="#fcd34d" opacity=".55">
+    <path d="M30 370h14v18H30zM110 310h14v18h-14zM265 280h14v18h-14zM300 340h14v18h-14zM430 345h14v18h-14zM595 300h14v18h-14zM630 360h14v18h-14zM750 365h14v18h-14z"/>
+  </g>
+  <rect y="630" width="800" height="170" fill="#071126"/>
+  <path d="M520 262 340 690h360z" fill="url(#beam)"/>
+  <ellipse cx="520" cy="690" rx="180" ry="22" fill="#fde68a" opacity=".18"/>
+  <circle cx="520" cy="255" r="120" fill="url(#lamp)"/>
+  <path d="M640 690V230q0-30-30-30h-60q-30 0-30 30v14" fill="none" stroke="#020617" stroke-width="12" stroke-linecap="round"/>
+  <path d="M492 262h56l-12-22h-32z" fill="#020617"/>
+  <g fill="#020617">
+    <path d="M370 640h210v14H370zM385 654h12v40h-12zM553 654h12v40h-12z"/>
+    <circle cx="470" cy="528" r="25"/>
+    <path d="M440 642q-6-82 30-84 38 2 32 84zM448 630h72q12 0 12 14v46h-18v-38h-66z"/>
+  </g>
+  <rect x="512" y="596" width="13" height="23" rx="3" fill="#7dd3fc"/>
+  <g stroke="#93c5fd" stroke-width="2" opacity=".35">
+    <path d="M60 90l-14 46M150 180l-14 46M240 70l-14 46M330 150l-14 46M420 60l-14 46M700 120l-14 46M760 240l-14 46M90 450l-14 46M200 540l-14 46M310 430l-14 46M700 480l-14 46M40 600l-14 46M610 90l-14 46M280 620l-14 46"/>
+  </g>
+  <text x="60" y="745" font-family="Outfit, Arial, sans-serif" font-weight="900" font-size="76" fill="#f8fafc">LONELY</text>
+  <text x="64" y="780" font-family="Outfit, Arial, sans-serif" font-weight="600" font-size="26" letter-spacing="8" fill="#7dd3fc">AKON</text>
+</svg>
