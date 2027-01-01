@@ -1249,6 +1249,34 @@
       transform: translateY(0);
       opacity: 1;
     }
+
+    /* === SINCRONIZACIÓN AUTOMÁTICA === */
+    .action-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .action-btn-secondary {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.08);
+      color: #bae6fd;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .action-btn-secondary:hover { background: rgba(56, 189, 248, 0.16); }
+    .auto-sync-box {
+      display: none;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(15, 23, 42, 0.65);
+      font-size: 0.85rem;
+    }
+    .auto-sync-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .auto-sync-progress { height: 6px; margin-top: 10px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+    .auto-sync-fill { height: 100%; width: 0; background: #38bdf8; transition: width 0.3s; }
   </style>
 </head>
 <body>
@@ -1477,11 +1505,22 @@
           <textarea class="lyrics-textarea" id="lyrics-raw-input" placeholder="Pega aquí la letra de la canción (cada salto de línea será una diapositiva sincronizada)...&#10;&#10;Ejemplo:&#10;I thought that I'd been hurt before&#10;But no one's ever left me quite this sore&#10;Your words cut deeper than a knife&#10;Now I need someone to breathe me back to life"></textarea>
         </div>
 
-        <button class="action-btn-primary" id="btn-start-sync" onclick="initializeWorkspace()">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-          </svg>
-          Comenzar Sincronización Tap-to-Sync
+        <!-- AUTO SYNC STATUS -->
+        <div class="auto-sync-box" id="auto-sync-box" role="status">
+          <div class="auto-sync-row">
+            <span id="auto-sync-text"></span>
+            <button class="btn-micro" id="btn-cancel-auto" onclick="cancelAutoSync()">Cancelar</button>
+          </div>
+          <div class="auto-sync-progress" id="auto-sync-progress">
+            <div class="auto-sync-fill" id="auto-sync-fill"></div>
+          </div>
+        </div>
+
+        <button class="action-btn-primary" id="btn-auto-sync" onclick="requestAutoSync()">
+          ✨ Sincronizar automáticamente
+        </button>
+        <button class="action-btn-secondary" id="btn-start-sync" onclick="initializeWorkspace()">
+          Hacerlo a mano (Tap-to-Sync)
         </button>
       </div>
 
@@ -1868,6 +1907,7 @@ Sincroniza las líneas para generar el contenido aquí...</div>
       return;
     }
 
+    cancelAutoSync();
     currentSongId = song.id;
     songTitle = song.title;
     songArtist = song.artist;
@@ -2027,11 +2067,15 @@ Gotta get you out of my head, get you out of my head`;
     };
 
     showToast("Audio cargado con éxito 🎵");
+    cancelAutoSync();
+    maybeStartAutoSync();
   }
 
   function removeAudioFile() {
+    cancelAutoSync();
     audio.pause();
-    audio.src = '';
+    audio.removeAttribute('src');
+    audio.load();
     document.getElementById('audio-drop-zone').style.display = 'block';
     document.getElementById('file-loaded-box').style.display = 'none';
     document.getElementById('current-time').innerText = '00:00.00';
@@ -2213,6 +2257,389 @@ Gotta get you out of my head, get you out of my head`;
     render();
   }
 
+  // === SINCRONIZACIÓN AUTOMÁTICA (Whisper en el navegador; el audio no sale del equipo) ===
+  const AUTO_SYNC_MODEL = 'onnx-community/whisper-base.en_timestamped';
+  const AUTO_SYNC_RATE = 16000;
+  const AUTO_SYNC_WORKER = `
+    const RATE = ${AUTO_SYNC_RATE};
+    let recognizer = null, pcm = null;
+    async function load(progress_callback) {
+      const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+      const open = (device, dtype) => pipeline('automatic-speech-recognition', '${AUTO_SYNC_MODEL}', { device, dtype, progress_callback });
+      const gpu = navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null);
+      if (gpu) {
+        try { return await open('webgpu', { encoder_model: 'fp32', decoder_model_merged: 'q4' }); }
+        catch (e) { console.warn('WebGPU no disponible, se usa el procesador:', e); }
+      }
+      return open('wasm', 'q8');
+    }
+    self.onmessage = async ({ data }) => {
+      try {
+        if (data.pcm) {
+          pcm = data.pcm;
+          recognizer = await load(progress => self.postMessage({ progress }));
+          self.postMessage({ id: data.id });
+          return;
+        }
+        const clip = pcm.slice(Math.floor(data.from * RATE), Math.floor(data.to * RATE));
+        const out = await recognizer(clip, {
+          return_timestamps: 'word',
+          max_new_tokens: Math.ceil((data.to - data.from) * 6) // corta los bucles "I, I, I..."
+        });
+        self.postMessage({ id: data.id, words: out.chunks.map(c => {
+          const start = c.timestamp[0] ?? 0;
+          return { text: c.text, start: data.from + start, end: data.from + (c.timestamp[1] ?? start + 0.4) };
+        }) });
+      } catch (e) {
+        self.postMessage({ id: data.id, error: String(e && e.message || e) });
+      }
+    };`;
+
+  let autoSyncJob = null;      // trabajo en curso: { worker, reject }
+  let fillingAutoGaps = false; // tras la IA, el tap salta solo por las frases pendientes
+
+  function hasLoadedAudio() {
+    return Boolean(audio.getAttribute('src'));
+  }
+
+  function setAutoSyncStatus(text, fraction = null, busy = true) {
+    document.getElementById('auto-sync-box').style.display = 'block';
+    document.getElementById('auto-sync-text').innerText = text;
+    document.getElementById('auto-sync-fill').style.width = `${Math.round((fraction || 0) * 100)}%`;
+    document.getElementById('auto-sync-progress').style.display = busy ? 'block' : 'none';
+    document.getElementById('btn-cancel-auto').style.display = busy ? 'inline-flex' : 'none';
+    document.getElementById('btn-auto-sync').disabled = busy;
+  }
+
+  function cancelAutoSync() {
+    if (!autoSyncJob) return;
+    const job = autoSyncJob;
+    autoSyncJob = null;
+    if (job.worker) job.worker.terminate();
+    document.getElementById('auto-sync-box').style.display = 'none';
+    document.getElementById('btn-auto-sync').disabled = false;
+  }
+
+  // Arranca sola cuando ya hay audio y una letra sin tiempos
+  function maybeStartAutoSync() {
+    const text = document.getElementById('lyrics-raw-input').value;
+    const isTimed = /^\s*\[\d{1,2}:\d{2}/m.test(text);
+    const lineCount = text.split('\n').filter(l => l.trim()).length;
+    if (hasLoadedAudio() && !isTimed && lineCount >= 2) startAutoSync();
+  }
+
+  function requestAutoSync() {
+    const text = document.getElementById('lyrics-raw-input').value;
+    if (!hasLoadedAudio()) { showToast("Carga primero el audio de la canción"); return; }
+    if (!text.trim()) { showToast("Por favor escribe o pega la letra de la canción"); return; }
+    if (/^\s*\[\d{1,2}:\d{2}/m.test(text) &&
+        !confirm("Esta letra ya tiene tiempos. ¿Reemplazarlos por los de la sincronización automática?")) return;
+    startAutoSync();
+  }
+
+  async function decodeAudioForSync(src) {
+    const data = await (await fetch(src)).arrayBuffer();
+    const decoded = await new OfflineAudioContext(1, 1, AUTO_SYNC_RATE).decodeAudioData(data);
+    const mono = new Float32Array(decoded.length);
+    for (let ch = 0; ch < decoded.numberOfChannels; ch++) {
+      const channel = decoded.getChannelData(ch);
+      for (let i = 0; i < mono.length; i++) mono[i] += channel[i] / decoded.numberOfChannels;
+    }
+    return mono;
+  }
+
+  function createAutoSyncWorker(job) {
+    const url = URL.createObjectURL(new Blob([AUTO_SYNC_WORKER], { type: 'text/javascript' }));
+    // Worker clásico: los de tipo "module" fallan al abrir la página como archivo (file://)
+    const worker = new Worker(url);
+    const waiting = new Map();
+    const files = {};
+    let nextId = 0;
+    worker.onmessage = ({ data }) => {
+      if (autoSyncJob !== job) return;
+      if (data.progress) {
+        const p = data.progress;
+        if (p.status === 'progress' && p.total) {
+          files[p.file] = p;
+          const all = Object.values(files);
+          const fraction = all.reduce((s, f) => s + f.loaded, 0) / all.reduce((s, f) => s + f.total, 0);
+          setAutoSyncStatus('Preparando la IA (la primera vez se descarga y tarda más)...', fraction);
+        }
+        return;
+      }
+      const { resolve, reject } = waiting.get(data.id);
+      waiting.delete(data.id);
+      if (data.error) reject(new Error(data.error)); else resolve(data.words);
+    };
+    worker.onerror = (e) => {
+      waiting.forEach(({ reject }) => reject(new Error(e.message || 'No se pudo cargar la IA')));
+      waiting.clear();
+    };
+    const call = (message, transfer = []) => new Promise((resolve, reject) => {
+      const id = nextId++;
+      waiting.set(id, { resolve, reject });
+      worker.postMessage({ ...message, id }, transfer);
+    });
+    return { worker, call };
+  }
+
+  async function startAutoSync() {
+    cancelAutoSync();
+    const job = {};
+    autoSyncJob = job;
+    audio.pause();
+    setAutoSyncStatus('Leyendo el audio...');
+    try {
+      // Etiquetas como [Chorus] o [Verse 1] no se cantan
+      const text = document.getElementById('lyrics-raw-input').value.split('\n')
+        .filter(l => !/^\s*\[(?!\d|ti:|ar:|al:|by:|offset:)[^\]]*\]\s*$/i.test(l)).join('\n');
+      const lines = parseLyricsText(text);
+      const pcm = await decodeAudioForSync(audio.src);
+      if (autoSyncJob !== job) return;
+      const duration = pcm.length / AUTO_SYNC_RATE;
+
+      const { worker, call } = createAutoSyncWorker(job);
+      job.worker = worker;
+      setAutoSyncStatus('Preparando la IA (la primera vez se descarga y tarda más)...');
+      await call({ pcm }, [pcm.buffer]);
+
+      setAutoSyncStatus('Escuchando la canción...');
+      const { timings } = await autoSyncLyrics(lines.map(l => l.text), duration,
+        (from, to) => call({ from, to }),
+        (pass, fraction) => {
+          if (autoSyncJob !== job) return;
+          setAutoSyncStatus(pass === 1 ? 'Escuchando la canción...' : 'Repasando las frases difíciles...', fraction);
+        });
+      if (autoSyncJob !== job) return;
+      cancelAutoSync();
+      applyAutoSync(lines, timings);
+    } catch (e) {
+      if (autoSyncJob !== job) return;
+      console.error('Sincronización automática:', e);
+      cancelAutoSync();
+      setAutoSyncStatus('No se pudo sincronizar automáticamente. Usa "Hacerlo a mano" para marcar los tiempos tú.', null, false);
+    }
+  }
+
+  function applyAutoSync(lines, timings) {
+    lines.forEach((line, i) => {
+      line.startTime = timings[i] ? timings[i].start : null;
+      line.endTime = null;
+    });
+    const found = timings.filter(Boolean).length;
+    openWorkspace(lines);
+
+    const badge = document.getElementById('sync-status-badge');
+    if (found === lines.length) {
+      badge.innerText = 'Automático: completo';
+      audio.currentTime = 0;
+      switchStep(4);
+      showToast("¡Todas las frases sincronizadas! Reproduce para revisarlas 🎉");
+      return;
+    }
+    fillingAutoGaps = true;
+    badge.innerText = `Automático: ${found} de ${lines.length}`;
+    const before = lyricsLines[currentActiveIndex - 1];
+    audio.currentTime = before && before.startTime !== null ? before.startTime : 0;
+    showToast(found > 0
+      ? `${found} de ${lines.length} frases listas. Dale a reproducir y marca las que faltan.`
+      : "No se reconoció la letra. Márcala a mano con la barra espaciadora.");
+  }
+
+  // Los coros entre paréntesis no cuentan: pueden sonar encima o no oírse
+  function singableWords(text) {
+    return autoSyncWords(text.replace(/\([^)]*\)/g, ' '));
+  }
+
+  // Palabras comparables: sin mayúsculas, signos ni apóstrofos (goin' = going)
+  function autoSyncWords(text) {
+    return text.toLowerCase()
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[’‘`´]/g, "'")
+      .replace(/in'(?=\s|$|[^\w])/g, 'ing')
+      .replace(/'/g, '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean);
+  }
+
+  // Parecido entre dos palabras: 1 = iguales, 0 = nada que ver (Levenshtein)
+  function wordSimilarity(a, b) {
+    if (a === b) return 1;
+    const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let diag = prev[0];
+      prev[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const up = prev[j];
+        prev[j] = Math.min(up + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+        diag = up;
+      }
+    }
+    return 1 - prev[b.length] / Math.max(a.length, b.length);
+  }
+
+  // Las palabras de una frase suenan juntas: si quedaron dispersas, vale solo el grupo mayor
+  function largestCluster(hits) {
+    const groups = [];
+    hits.forEach((hit, i) => {
+      const before = hits[i - 1];
+      if (before && hit.start - before.end <= 1.5 + 0.4 * (hit.pos - before.pos - 1)) groups[groups.length - 1].push(hit);
+      else groups.push([hit]);
+    });
+    return groups.reduce((best, g) => g.length > best.length ? g : best, []);
+  }
+
+  // Empareja, en orden, la letra con las palabras reconocidas: [{ text, start, end }].
+  // Devuelve por cada frase { start, end } o null si no hay evidencia suficiente.
+  function alignLyricsToWords(lineTexts, heard) {
+    const lyric = [];
+    lineTexts.forEach((text, line) => {
+      singableWords(text).forEach((word, pos) => lyric.push({ word, line, pos }));
+    });
+    const spoken = [];
+    heard.forEach(h => autoSyncWords(h.text).forEach(word => spoken.push({ word, start: h.start, end: h.end })));
+
+    const n = lyric.length, m = spoken.length, width = m + 1;
+    const GAP = -0.4;
+    const score = new Float32Array((n + 1) * width);
+    const move = new Uint8Array((n + 1) * width); // 1 = pareja, 2 = salta letra, 3 = salta audio
+    for (let i = 1; i <= n; i++) { score[i * width] = i * GAP; move[i * width] = 2; }
+    for (let j = 1; j <= m; j++) { score[j] = j * GAP; move[j] = 3; }
+    for (let i = 1; i <= n; i++) {
+      for (let j = 1; j <= m; j++) {
+        const sim = wordSimilarity(lyric[i - 1].word, spoken[j - 1].word);
+        const cell = i * width + j;
+        // Las parejas seguidas valen más: evita enganchar un "you" suelto de otro verso
+        const chained = move[cell - width - 1] === 1 ? 0.3 : 0;
+        const pair = sim >= 0.6 ? score[cell - width - 1] + sim + chained : -Infinity;
+        const skipLyric = score[cell - width] + GAP;
+        const skipSpoken = score[cell - 1] + GAP;
+        const best = Math.max(pair, skipLyric, skipSpoken);
+        score[cell] = best;
+        move[cell] = best === pair ? 1 : best === skipLyric ? 2 : 3;
+      }
+    }
+
+    const hits = lineTexts.map(() => []);
+    for (let i = n, j = m; i > 0 && j > 0;) {
+      const step = move[i * width + j];
+      if (step === 1) { hits[lyric[i - 1].line].unshift({ pos: lyric[i - 1].pos, ...spoken[j - 1] }); i--; j--; }
+      else if (step === 2) i--;
+      else j--;
+    }
+
+    const timings = lineTexts.map((text, line) => {
+      const total = singableWords(text).length;
+      const found = largestCluster(hits[line]);
+      if (total === 0 || found.length / total < 0.5) return null;
+      const first = found[0];
+      // Whisper estira la primera palabra hacia el silencio anterior: se recorta
+      let start = Math.max(first.start, first.end - 0.45);
+      // Si no reconoció las primeras palabras, se retrocede lo que suelen durar
+      start -= Math.min(first.pos * 0.28, 1.5);
+      return { start: Math.max(0, start), end: found[found.length - 1].end };
+    });
+    return dropDoubtfulTimings(lineTexts, timings);
+  }
+
+  // Mejor una frase pendiente que una mal puesta: quita los encajes poco creíbles
+  function dropDoubtfulTimings(lineTexts, timings) {
+    const result = timings.slice();
+    const keys = lineTexts.map(text => singableWords(text).join(' '));
+    const groupSize = (i, step) => {
+      let size = 0;
+      while (result[i]) { size++; i += step; }
+      return size;
+    };
+    for (let changed = true; changed;) {
+      changed = false;
+      for (let i = 0; i < result.length; i++) {
+        if (!result[i]) continue;
+        // Una frase repetida (o "I, I, I") y aislada puede ser de otro estribillo
+        const ambiguous = keys.indexOf(keys[i]) !== keys.lastIndexOf(keys[i]) || new Set(keys[i].split(' ')).size < 2;
+        if (ambiguous && !result[i - 1] && !result[i + 1]) { result[i] = null; changed = true; continue; }
+        // Entre dos frases encontradas deben caber las que quedaron en medio
+        let next = i + 1;
+        while (next < result.length && !result[next]) next++;
+        const missing = keys.slice(i + 1, next).filter(Boolean).length;
+        if (next < result.length && result[next].start - result[i].end < missing * 0.8) {
+          result[groupSize(i, -1) < groupSize(next, 1) ? i : next] = null;
+          changed = true;
+        }
+      }
+    }
+    return result;
+  }
+
+  // Tramos [desde, hasta] en segundos que cubren el intervalo, con solape
+  function autoSyncWindows(from, to, size, overlap) {
+    const windows = [];
+    for (let t = from; ; t += size - overlap) {
+      windows.push([t, Math.min(to, t + size)]);
+      if (t + size >= to) return windows;
+    }
+  }
+
+  // Une tramos solapados cortando por la mitad del solape
+  function mergeWindowWords(results) {
+    return results.flatMap(({ range, words }, i) => {
+      const lo = i > 0 ? (range[0] + results[i - 1].range[1]) / 2 : -Infinity;
+      const hi = i < results.length - 1 ? (results[i + 1].range[0] + range[1]) / 2 : Infinity;
+      return words.filter(w => { const mid = (w.start + w.end) / 2; return mid >= lo && mid < hi; });
+    });
+  }
+
+  // Huecos de tiempo donde quedaron frases sin encontrar
+  function findUnsyncedGaps(timings, duration) {
+    const gaps = [];
+    for (let i = 0; i < timings.length; i++) {
+      if (timings[i]) continue;
+      let last = i;
+      while (last + 1 < timings.length && !timings[last + 1]) last++;
+      const from = i > 0 ? timings[i - 1].end : 0;
+      const to = last + 1 < timings.length ? timings[last + 1].start : duration;
+      if (to - from >= 1) gaps.push([Math.max(0, from - 1), Math.min(duration, to + 1)]);
+      i = last;
+    }
+    return gaps;
+  }
+
+  // transcribe(desde, hasta) -> Promise<[{ text, start, end }]> con tiempos absolutos
+  async function autoSyncLyrics(lineTexts, duration, transcribe, onProgress) {
+    const listen = async (from, to, size, overlap, tick) => {
+      const results = [];
+      for (const range of autoSyncWindows(from, to, size, overlap)) {
+        results.push({ range, words: await transcribe(range[0], range[1]) });
+        tick();
+      }
+      return mergeWindowWords(results);
+    };
+
+    let done = 0;
+    const total = autoSyncWindows(0, duration, 20, 4).length;
+    let heard = await listen(0, duration, 20, 4, () => onProgress(1, ++done / total));
+    let timings = alignLyricsToWords(lineTexts, heard);
+
+    const gaps = findUnsyncedGaps(timings, duration);
+    const gapTotal = gaps.reduce((sum, [a, b]) => sum + autoSyncWindows(a, b, 12, 3).length, 0);
+    done = 0;
+    for (const [from, to] of gaps) {
+      const retry = await listen(from, to, 12, 3, () => onProgress(2, ++done / gapTotal));
+      const candidate = heard.filter(w => w.end <= from || w.start >= to)
+        .concat(retry).sort((a, b) => a.start - b.start);
+      const next = alignLyricsToWords(lineTexts, candidate);
+      // Solo se acepta si mejora: la segunda escucha también puede equivocarse
+      if (next.filter(Boolean).length > timings.filter(Boolean).length) { heard = candidate; timings = next; }
+    }
+    return { timings, heard };
+  }
+
+  document.getElementById('lyrics-raw-input').addEventListener('input', (e) => {
+    cancelAutoSync();
+    if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop') maybeStartAutoSync();
+  });
+
   // === IMPORT EXISTING .LRC FILE ===
   function importLrcFile(file) {
     if (!file) return;
@@ -2220,6 +2647,9 @@ Gotta get you out of my head, get you out of my head`;
     reader.onload = (e) => {
       const content = e.target.result;
       document.getElementById('lyrics-raw-input').value = content;
+      cancelAutoSync();
+      maybeStartAutoSync(); // solo arranca si hay audio y la letra no trae tiempos
+      if (autoSyncJob) return;
       initializeWorkspace();
       showToast(`LRC importado: ${file.name}`);
     };
@@ -2234,6 +2664,22 @@ Gotta get you out of my head, get you out of my head`;
       return;
     }
 
+    const lines = parseLyricsText(text);
+    if (lines.length === 0) {
+      showToast("No se encontraron líneas válidas");
+      return;
+    }
+
+    cancelAutoSync();
+    openWorkspace(lines);
+
+    if (audio.src && audio.paused) {
+      audio.play();
+    }
+  }
+
+  // Convierte el texto pegado (plano o .lrc) en frases, leyendo título y artista si vienen
+  function parseLyricsText(text) {
     songTitle = document.getElementById('meta-title').value.trim() || 'Canción';
     songArtist = document.getElementById('meta-artist').value.trim() || 'Artista';
 
@@ -2241,17 +2687,11 @@ Gotta get you out of my head, get you out of my head`;
       .map(l => l.trim())
       .filter(l => l.length > 0);
 
-    if (lines.length === 0) {
-      showToast("No se encontraron líneas válidas");
-      return;
-    }
-
     const rangeRegex = /^\[(\d{1,2}:\d{2}\.\d{2,3})\s*-\s*(\d{1,2}:\d{2}\.\d{2,3})\](.*)/;
     const singleRegex = /^\[(\d{1,2}:\d{2}\.\d{2,3})\](.*)/;
     const metaRegex = /^\[(ti|ar|al|by|offset):(.*)\]/i;
 
-    lyricsLines = [];
-    historyStack = [];
+    const parsedLines = [];
 
     lines.forEach((line, idx) => {
       const metaMatch = metaRegex.exec(line);
@@ -2269,7 +2709,7 @@ Gotta get you out of my head, get you out of my head`;
       const rMatch = rangeRegex.exec(line);
       if (rMatch) {
         const parsed = parseDidacticContent(rMatch[3].trim());
-        lyricsLines.push({
+        parsedLines.push({
           id: idx,
           startTime: parseSeconds(rMatch[1]),
           endTime: parseSeconds(rMatch[2]),
@@ -2284,7 +2724,7 @@ Gotta get you out of my head, get you out of my head`;
       const sMatch = singleRegex.exec(line);
       if (sMatch) {
         const parsed = parseDidacticContent(sMatch[2].trim());
-        lyricsLines.push({
+        parsedLines.push({
           id: idx,
           startTime: parseSeconds(sMatch[1]),
           endTime: null,
@@ -2297,7 +2737,7 @@ Gotta get you out of my head, get you out of my head`;
       }
 
       const parsed = parseDidacticContent(line);
-      lyricsLines.push({
+      parsedLines.push({
         id: idx,
         startTime: null,
         endTime: null,
@@ -2307,6 +2747,15 @@ Gotta get you out of my head, get you out of my head`;
         note: parsed.note
       });
     });
+
+    return parsedLines;
+  }
+
+  function openWorkspace(lines) {
+    lyricsLines = lines;
+    historyStack = [];
+    fillingAutoGaps = false;
+    document.getElementById('sync-status-badge').innerText = 'Sincronizador Activo';
 
     computeEndTimes();
 
@@ -2320,10 +2769,6 @@ Gotta get you out of my head, get you out of my head`;
     saveState();
 
     switchStep(2);
-
-    if (audio.src && audio.paused) {
-      audio.play();
-    }
   }
 
   function parseDidacticContent(str) {
@@ -2405,8 +2850,20 @@ Gotta get you out of my head, get you out of my head`;
     // Default duration for current line
     lyricsLines[currentActiveIndex].endTime = time + 3.0;
 
-    // Advance to next line
-    currentActiveIndex++;
+    // Advance to next line (tras la sincronización automática, a la siguiente pendiente)
+    let jumpToGap = false;
+    if (fillingAutoGaps) {
+      const following = lyricsLines[currentActiveIndex + 1];
+      if (following && following.startTime > time) {
+        lyricsLines[currentActiveIndex].endTime = Math.min(time + 3.0, following.startTime - 0.05);
+      }
+      let pending = lyricsLines.findIndex((l, i) => i > currentActiveIndex && l.startTime === null);
+      if (pending === -1) pending = lyricsLines.findIndex(l => l.startTime === null);
+      jumpToGap = pending !== -1 && pending !== currentActiveIndex + 1;
+      currentActiveIndex = pending === -1 ? lyricsLines.length : pending;
+    } else {
+      currentActiveIndex++;
+    }
     if (currentActiveIndex >= lyricsLines.length) {
       showToast("¡Sincronización finalizada! Revisa en Karaoke o descarga tu .lrc");
       switchStep(4);
@@ -2417,6 +2874,7 @@ Gotta get you out of my head, get you out of my head`;
     updateLrcPreview();
     renderKaraokeView();
     saveState();
+    if (jumpToGap) jumpAndPrepareSyncRow(currentActiveIndex);
   }
 
   // === FOOLPROOF ERROR CORRECTION: UNDO & REWIND ===
@@ -2563,6 +3021,7 @@ Gotta get you out of my head, get you out of my head`;
       l.endTime = null;
     });
     historyStack = [];
+    fillingAutoGaps = false;
     currentActiveIndex = 0;
     renderTable();
     updateActiveLineUI();
@@ -2989,8 +3448,24 @@ Gotta get you out of my head, get you out of my head`;
   }
 
   function testInPlayer() {
-    const targetSong = currentSongId || 'Ravyn_Lenae_Love_Me_Not';
-    window.open(`player.html?song=${encodeURIComponent(targetSong)}`, '_blank');
+    if (!lyricsLines.some(l => l.startTime !== null)) {
+      showToast("Aún no hay frases sincronizadas para probar");
+      return;
+    }
+    if (!hasLoadedAudio()) {
+      showToast("Carga primero el audio de la canción");
+      return;
+    }
+    audio.pause();
+    localStorage.setItem('player_lrc_preview', JSON.stringify({
+      lrc: generateLrcContent(),
+      title: document.getElementById('meta-title').value.trim() || songTitle,
+      audioSrc: audio.src
+    }));
+    // Un audio subido por ti no pertenece a ninguna canción del catálogo
+    const songId = audio.src.startsWith('blob:') ? null : currentSongId;
+    const songParam = songId ? `song=${encodeURIComponent(songId)}&` : '';
+    window.open(`player.html?${songParam}preview_lrc=1`, '_blank');
   }
 
   function sendToAdaptador() {

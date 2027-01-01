@@ -24,6 +24,7 @@ Plataforma privada y personalizada para generar contenido de alto impacto, video
 
 ### 2. 🎶 Estudio Creador de LRC (`crear-lrc.html`)
 - Herramienta para marcar tiempos y generar archivos `.lrc` al compás de la música con la barra espaciadora (Tap-to-Sync).
+- **Sincronización automática**: al cargar el audio y pegar la letra en inglés, una IA (Whisper) escucha la canción dentro del navegador y coloca los tiempos. Las frases que no reconoce con seguridad quedan pendientes para marcarlas a mano. Necesita internet la primera vez (descarga el modelo); el audio no se sube a ningún sitio.
 - Ajuste milimétrico frase por frase, modo karaoke en vivo y exportación.
 
 ### 3. 🎧 Escucha Activa (`index.html` y `player.html`)

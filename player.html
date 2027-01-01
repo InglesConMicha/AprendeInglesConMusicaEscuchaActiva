@@ -884,9 +884,14 @@
   SONG_CATALOG['shawn'] = SONG_CATALOG['Shawn_Mendes_Stitches'];
 
   // Cargar canción y diapositivas limpiamente
-  async function loadPlayerSong(songId, customLrcText = null) {
-    if (!songId) return;
-    const songData = SONG_CATALOG[songId] || {
+  // lrcPreview: { lrc, title, audioSrc } enviado por "Probar en Reproductor" de crear-lrc.html
+  async function loadPlayerSong(songId, customLrcText = null, lrcPreview = null) {
+    if (!songId && !lrcPreview) return;
+    const songData = lrcPreview ? {
+      id: songId || '',
+      title: lrcPreview.title,
+      audioCandidates: [lrcPreview.audioSrc]
+    } : SONG_CATALOG[songId] || {
       id: songId,
       title: songId.replace(/_/g, ' '),
       audioCandidates: [
@@ -899,7 +904,8 @@
     // Actualizar URL sin recargar
     try {
       const newUrl = new URL(window.location);
-      newUrl.searchParams.set('song', songData.id);
+      if (songData.id) newUrl.searchParams.set('song', songData.id);
+      if (!lrcPreview) newUrl.searchParams.delete('preview_lrc');
       if (!customLrcText) newUrl.searchParams.delete('preview_adaptation');
       window.history.replaceState({}, '', newUrl);
     } catch(e) {}
@@ -934,7 +940,7 @@
 
     // Cargar archivo diapositiva.lrc o texto personalizado si viene explícitamente desde el adaptador
     try {
-      let text = customLrcText;
+      let text = lrcPreview ? lrcPreview.lrc : customLrcText;
       if (!text) {
         const response = await fetch(songData.diapositivaPath);
         if (!response.ok) throw new Error('No se pudo encontrar el archivo de diapositivas.');
@@ -945,7 +951,7 @@
       currentIndex = -1;
       isRevealed = false;
 
-      document.querySelector('header h1').innerText = songData.title + (customLrcText ? ' (Vista Previa Adaptación) 🎼' : ' 🎵');
+      document.querySelector('header h1').innerText = songData.title + (lrcPreview ? ' (Vista Previa LRC) 🎵' : customLrcText ? ' (Vista Previa Adaptación) 🎼' : ' 🎵');
       document.querySelector('header p').innerText = "Escucha Activa - Presiona Siguiente o Espacio para empezar";
 
       const totalIntros = slidesData.filter(s => s.content && s.content.includes('intro-slide')).length;
@@ -1047,7 +1053,13 @@
     }
 
     const songParam = urlParams.get('song') || urlParams.get('id');
-    if (songParam) {
+    let lrcPreview = null;
+    if (urlParams.get('preview_lrc') === '1') {
+      try { lrcPreview = JSON.parse(localStorage.getItem('player_lrc_preview')); } catch(e) {}
+    }
+    if (lrcPreview) {
+      loadPlayerSong(songParam, null, lrcPreview);
+    } else if (songParam) {
       loadPlayerSong(songParam, previewText);
     } else {
       renderWelcomePlayerPicker();
