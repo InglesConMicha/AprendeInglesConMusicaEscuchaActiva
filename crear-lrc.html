@@ -1313,6 +1313,7 @@
       </a>
       <select id="header-song-select" class="btn-nav" style="background: rgba(15, 23, 42, 0.85); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); font-weight: 700; cursor: pointer; outline: none;" onchange="if(this.value) loadProjectSong(this.value)">
         <option value="">🎵 Cargar Canción del Proyecto...</option>
+        <option value="Ashe_Stop_The_Wedding!">💍 Ashe — Stop The Wedding!</option>
         <option value="Akon_Lonely">🌧️ Akon — Lonely</option>
         <option value="Ravyn_Lenae_Love_Me_Not">🌸 Ravyn Lenae — Love Me Not</option>
         <option value="KatyPerry_TheOneThatGotAway">🎸 Katy Perry — The One That Got Away</option>
@@ -1437,6 +1438,7 @@
               <span>🎵</span> Cargar Canción del Proyecto:
             </div>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="btn-micro" onclick="loadProjectSong('Ashe_Stop_The_Wedding!')" style="color: #fecdd3; border-color: rgba(251, 113, 133, 0.45); background: rgba(251, 113, 133, 0.08);">💍 Ashe</button>
               <button type="button" class="btn-micro" onclick="loadProjectSong('Akon_Lonely')" style="color: #c7d2fe; border-color: rgba(129, 140, 248, 0.45); background: rgba(129, 140, 248, 0.08);">🌧️ Akon</button>
               <button type="button" class="btn-micro" onclick="loadProjectSong('Ravyn_Lenae_Love_Me_Not')" style="color: #e9d5ff; border-color: rgba(192, 132, 252, 0.45); background: rgba(192, 132, 252, 0.08);">🌸 Ravyn Lenae</button>
               <button type="button" class="btn-micro" onclick="loadProjectSong('KatyPerry_TheOneThatGotAway')" style="color: #fef08a; border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08);">🎸 Katy Perry</button>
@@ -1773,6 +1775,17 @@ Sincroniza las líneas para generar el contenido aquí...</div>
 
   // Catálogo de canciones del proyecto para sincronización automática
   const SONG_CATALOG = {
+    'Ashe_Stop_The_Wedding!': {
+      id: 'Ashe_Stop_The_Wedding!',
+      title: 'Stop The Wedding!',
+      artist: 'Ashe',
+      audioCandidates: [
+        'Canciones/Ashe_Stop_The_Wedding!/VOZ Ashe - Stop The Wedding!.mp3',
+        'Canciones/Ashe_Stop_The_Wedding!/Ashe - Stop The Wedding! (Official Video).mp3',
+        'Canciones/Ashe_Stop_The_Wedding!/PISTA Ashe - Stop The Wedding!.mp3'
+      ],
+      lrcPath: 'Canciones/Ashe_Stop_The_Wedding!/letra.lrc'
+    },
     'Akon_Lonely': {
       id: 'Akon_Lonely',
       title: 'Lonely',
@@ -1830,6 +1843,7 @@ Sincroniza las líneas para generar el contenido aquí...</div>
   SONG_CATALOG['katy'] = SONG_CATALOG['KatyPerry_TheOneThatGotAway'];
   SONG_CATALOG['ariana'] = SONG_CATALOG['ArianaGrande_HateThatIMadeYouLoveMe'];
   SONG_CATALOG['shawn'] = SONG_CATALOG['Shawn_Mendes_Stitches'];
+  SONG_CATALOG['ashe'] = SONG_CATALOG['Ashe_Stop_The_Wedding!'];
   SONG_CATALOG['akon'] = SONG_CATALOG['Akon_Lonely'];
 
   // Undo History Stack for foolproof mistakes correction!

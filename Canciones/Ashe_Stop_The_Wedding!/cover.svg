@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="100%" height="100%">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0a1e"/><stop offset=".55" stop-color="#9f1239"/><stop offset="1" stop-color="#fb923c"/></linearGradient>
+    <radialGradient id="sun"><stop offset="0" stop-color="#fef3c7"/><stop offset=".7" stop-color="#fdba74"/><stop offset="1" stop-color="#fb923c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="dress" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbeb"/><stop offset=".7" stop-color="#fde4d8"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#sky)"/>
+  <circle cx="400" cy="470" r="210" fill="url(#sun)"/>
+  <path d="M0 600q200-50 400-30t400-10v240H0z" fill="#1c0614"/>
+  <path d="M340 800q70-130 62-232h20q20 110 130 232z" fill="#3b0d26"/>
+  <g fill="#1c0614"><path d="M95 600V440h120v160zM85 445l70-75 70 75zM149 330h12v50h-12z"/><path d="M138 345h34v10h-34z"/></g>
+  <path d="M143 600v-55q12-20 24 0v55z" fill="#fdba74"/>
+  <path d="M470 352q90 20 170-18-40 60-10 110-70-20-165-50z" fill="#fff7ed" opacity=".65"/>
+  <circle cx="455" cy="350" r="25" fill="#1c0614"/>
+  <path d="M438 382h32l10 66q60 70 92 176-130 40-240-4 74-90 92-172z" fill="url(#dress)"/>
+  <path d="M440 392l-52 44 20 34M468 392l46 36 34-22" fill="none" stroke="#1c0614" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#f97316"><path d="M350 628q-14-34 8-58 2 20 16 28 2-26 20-38 0 30 12 42t0 32zM510 632q-12-28 8-50 2 18 14 24 4-22 18-32 0 28 8 38t-4 24z"/></g>
+  <g fill="#fde68a"><path d="M366 626q-4-16 6-26 8 10 6 26zM528 628q-2-14 6-22 6 10 4 22z"/><circle cx="330" cy="540" r="3"/><circle cx="585" cy="560" r="4"/><circle cx="560" cy="500" r="3"/><circle cx="310" cy="480" r="4"/></g>
+  <text x="400" y="112" text-anchor="middle" font-family="Outfit, Arial, sans-serif" font-weight="900" font-size="68" fill="#fff7ed">STOP THE</text>
+  <text x="400" y="192" text-anchor="middle" font-family="Outfit, Arial, sans-serif" font-weight="900" font-size="84" fill="#fecdd3">WEDDING!</text>
+  <text x="400" y="750" text-anchor="middle" font-family="Outfit, Arial, sans-serif" font-weight="600" font-size="34" letter-spacing="14" fill="#fdba74">ASHE</text>
+</svg>

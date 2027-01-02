@@ -768,6 +768,7 @@
       <button class="btn btn-toggle" id="btn-toggle-config" onclick="toggleConfigPanel()">⚙️ Configuración</button>
       <select id="player-song-select" class="btn btn-toggle" style="background: rgba(15, 23, 42, 0.9); border-color: rgba(56, 189, 248, 0.4); color: #38bdf8; font-weight: 700; cursor: pointer; padding: 6px 12px; outline: none;" onchange="if(this.value) loadPlayerSong(this.value)">
         <option value="">🎵 Cambiar Diapositivas...</option>
+        <option value="Ashe_Stop_The_Wedding!">💍 Ashe — Stop The Wedding!</option>
         <option value="Akon_Lonely">🌧️ Akon — Lonely</option>
         <option value="Ravyn_Lenae_Love_Me_Not">🌸 Ravyn Lenae — Love Me Not</option>
         <option value="KatyPerry_TheOneThatGotAway">🎸 Katy Perry — The One That Got Away</option>
@@ -878,6 +879,16 @@
 
   // === CATÁLOGO DE CANCIONES Y DIAPOSITIVAS ===
   const SONG_CATALOG = {
+    'Ashe_Stop_The_Wedding!': {
+      id: 'Ashe_Stop_The_Wedding!',
+      title: 'Ashe — Stop The Wedding!',
+      audioCandidates: [
+        'Canciones/Ashe_Stop_The_Wedding!/VOZ Ashe - Stop The Wedding!.mp3',
+        'Canciones/Ashe_Stop_The_Wedding!/Ashe - Stop The Wedding! (Official Video).mp3',
+        'Canciones/Ashe_Stop_The_Wedding!/PISTA Ashe - Stop The Wedding!.mp3'
+      ],
+      diapositivaPath: 'Canciones/Ashe_Stop_The_Wedding!/diapositiva.lrc'
+    },
     'Akon_Lonely': {
       id: 'Akon_Lonely',
       title: 'Akon — Lonely',
@@ -930,6 +941,7 @@
   SONG_CATALOG['katy'] = SONG_CATALOG['KatyPerry_TheOneThatGotAway'];
   SONG_CATALOG['ariana'] = SONG_CATALOG['ArianaGrande_HateThatIMadeYouLoveMe'];
   SONG_CATALOG['shawn'] = SONG_CATALOG['Shawn_Mendes_Stitches'];
+  SONG_CATALOG['ashe'] = SONG_CATALOG['Ashe_Stop_The_Wedding!'];
   SONG_CATALOG['akon'] = SONG_CATALOG['Akon_Lonely'];
 
   // Cargar canción y diapositivas limpiamente
@@ -1049,6 +1061,13 @@
         <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 20px;">Selecciona una canción para cargar de inmediato sus diapositivas sincronizadas y pistas:</p>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; text-align: left; margin-bottom: 20px;">
+          <div onclick="loadPlayerSong('Ashe_Stop_The_Wedding!')" style="background: rgba(251, 113, 133, 0.1); border: 1px solid rgba(251, 113, 133, 0.4); border-radius: 12px; padding: 16px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='#fb7185'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='rgba(251, 113, 133, 0.4)'; this.style.transform='none';">
+            <div style="font-size: 1.25rem; margin-bottom: 4px;">💍</div>
+            <div style="font-weight: 800; color: #fecdd3; font-size: 0.95rem;">Stop The Wedding!</div>
+            <div style="font-size: 0.78rem; color: #fb7185; font-weight: 600; margin-bottom: 4px;">Ashe</div>
+            <div style="font-size: 0.72rem; color: #94a3b8;">49 frases con traducción y notas</div>
+          </div>
+
           <div onclick="loadPlayerSong('Akon_Lonely')" style="background: rgba(129, 140, 248, 0.1); border: 1px solid rgba(129, 140, 248, 0.4); border-radius: 12px; padding: 16px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='#818cf8'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='rgba(129, 140, 248, 0.4)'; this.style.transform='none';">
             <div style="font-size: 1.25rem; margin-bottom: 4px;">🌧️</div>
             <div style="font-weight: 800; color: #c7d2fe; font-size: 0.95rem;">Lonely</div>

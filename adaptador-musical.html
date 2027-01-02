@@ -1345,12 +1345,14 @@
         <span class="demo-tag">Canción:</span>
         <select id="song-select-dropdown" class="song-select-dropdown" onchange="if(this.value) loadSongById(this.value)">
           <option value="">-- Elige una canción del catálogo --</option>
+          <option value="Ashe_Stop_The_Wedding!">💍 Ashe — Stop The Wedding!</option>
           <option value="Akon_Lonely">🌧️ Akon — Lonely</option>
           <option value="Ravyn_Lenae_Love_Me_Not">🌸 Ravyn Lenae — Love Me Not</option>
           <option value="KatyPerry_TheOneThatGotAway">🎸 Katy Perry — The One That Got Away</option>
           <option value="ArianaGrande_HateThatIMadeYouLoveMe">✨ Ariana Grande — Hate That I Made You</option>
           <option value="Shawn_Mendes_Stitches">🪡 Shawn Mendes — Stitches</option>
         </select>
+        <button class="btn-pill-demo" onclick="loadSongById('Ashe_Stop_The_Wedding!')">Ashe</button>
         <button class="btn-pill-demo" onclick="loadSongById('Akon_Lonely')">Akon</button>
         <button class="btn-pill-demo" onclick="loadSongById('Ravyn_Lenae_Love_Me_Not')" style="border-color: rgba(192, 132, 252, 0.4); color: #e9d5ff;">Ravyn Lenae</button>
         <button class="btn-pill-demo" onclick="loadSongById('KatyPerry_TheOneThatGotAway')">Katy Perry</button>
@@ -1548,6 +1550,18 @@
 
     // === REPERTORIO Y CATÁLOGO DE CANCIONES ===
     const SONG_CATALOG = {
+      'Ashe_Stop_The_Wedding!': {
+        id: 'Ashe_Stop_The_Wedding!',
+        title: 'Ashe — Stop The Wedding!',
+        artist: 'Ashe',
+        audioCandidates: [
+          'Canciones/Ashe_Stop_The_Wedding!/VOZ Ashe - Stop The Wedding!.mp3',
+          'Canciones/Ashe_Stop_The_Wedding!/Ashe - Stop The Wedding! (Official Video).mp3',
+          'Canciones/Ashe_Stop_The_Wedding!/PISTA Ashe - Stop The Wedding!.mp3'
+        ],
+        lrcPath: 'Canciones/Ashe_Stop_The_Wedding!/letra.lrc',
+        diapositivaPath: 'Canciones/Ashe_Stop_The_Wedding!/diapositiva.lrc'
+      },
       'Akon_Lonely': {
         id: 'Akon_Lonely',
         title: 'Akon — Lonely',
@@ -1611,6 +1625,7 @@
     SONG_CATALOG['katy'] = SONG_CATALOG['KatyPerry_TheOneThatGotAway'];
     SONG_CATALOG['ariana'] = SONG_CATALOG['ArianaGrande_HateThatIMadeYouLoveMe'];
     SONG_CATALOG['shawn'] = SONG_CATALOG['Shawn_Mendes_Stitches'];
+    SONG_CATALOG['ashe'] = SONG_CATALOG['Ashe_Stop_The_Wedding!'];
     SONG_CATALOG['akon'] = SONG_CATALOG['Akon_Lonely'];
 
     const DEMO_SONGS = SONG_CATALOG;
@@ -1942,6 +1957,13 @@
           </p>
           
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 26px; text-align: left;">
+            <div onclick="loadSongById('Ashe_Stop_The_Wedding!')" style="background: rgba(251, 113, 133, 0.1); border: 1px solid rgba(251, 113, 133, 0.4); border-radius: 12px; padding: 18px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='#fb7185'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='rgba(251, 113, 133, 0.4)'; this.style.transform='none';">
+              <div style="font-size: 1.25rem; margin-bottom: 4px;">💍</div>
+              <div style="font-weight: 800; color: #fecdd3; font-size: 1rem;">Stop The Wedding!</div>
+              <div style="font-size: 0.78rem; color: #fb7185; font-weight: 600; margin-bottom: 4px;">Ashe</div>
+              <div style="font-size: 0.72rem; color: #94a3b8;">49 frases · 3 pistas de audio (Voz/Música) · Guía literal incluida</div>
+            </div>
+
             <div onclick="loadSongById('Akon_Lonely')" style="background: rgba(129, 140, 248, 0.1); border: 1px solid rgba(129, 140, 248, 0.4); border-radius: 12px; padding: 18px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='#818cf8'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='rgba(129, 140, 248, 0.4)'; this.style.transform='none';">
               <div style="font-size: 1.25rem; margin-bottom: 4px;">🌧️</div>
               <div style="font-weight: 800; color: #c7d2fe; font-size: 1rem;">Lonely</div>
